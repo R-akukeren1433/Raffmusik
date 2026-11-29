@@ -1,0 +1,3 @@
+<resources>
+    <string name="audio_player_service_description">Allows for audio to play in the background.</string>
+</resources>
