@@ -1,0 +1,116 @@
+
+name: Build Raffmusik APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Configure background audio
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", ns)
+
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(manifest_path)
+          root = tree.getroot()
+
+          permissions = [
+              "android.permission.FOREGROUND_SERVICE",
+              "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+              "android.permission.WAKE_LOCK"
+          ]
+
+          for permission in permissions:
+              if not any(
+                  item.get("{" + ns + "}name") == permission
+                  for item in root.findall("uses-permission")
+              ):
+                  ET.SubElement(root, "uses-permission", {
+                      "{" + ns + "}name": permission
+                  })
+
+          app = root.find("application")
+          service_name = "us.mediagrid.capacitorjs.plugins.nativeaudio.AudioPlayerService"
+
+          exists = any(
+              item.get("{" + ns + "}name") == service_name
+              for item in app.findall("service")
+          )
+
+          if not exists:
+              service = ET.SubElement(app, "service", {
+                  "{" + ns + "}name": service_name,
+                  "{" + ns + "}description": "@string/audio_player_service_description",
+                  "{" + ns + "}foregroundServiceType": "mediaPlayback",
+                  "{" + ns + "}exported": "true"
+              })
+              intent = ET.SubElement(service, "intent-filter")
+              ET.SubElement(intent, "action", {
+                  "{" + ns + "}name": "androidx.media3.session.MediaSessionService"
+              })
+
+          tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+
+          strings_path = Path("android/app/src/main/res/values/strings.xml")
+          strings_tree = ET.parse(strings_path)
+          strings_root = strings_tree.getroot()
+
+          if strings_root.find("audio_player_service_description") is None:
+              item = ET.SubElement(strings_root, "string", {
+                  "name": "audio_player_service_description"
+              })
+              item.text = "Allows for audio to play in the background."
+
+          strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
+          PY
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Raffmusik-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
