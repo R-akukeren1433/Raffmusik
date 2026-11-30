@@ -24,7 +24,7 @@ jobs:
         distribution: 'zulu'
         java-version: '21'
 
-    # INI DIA YANG BIKIN STABIL, PAKAI ACTION RESMI
+    # Ini action ajaib yang gak bakal gagal
     - name: Setup Android SDK
       uses: android-actions/setup-android@v3
 
