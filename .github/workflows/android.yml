@@ -24,15 +24,9 @@ jobs:
         distribution: 'zulu'
         java-version: '21'
 
-    # INI BAGIAN YANG DIPERBAIKI
-    - name: Setup Android SDK & Accept Licenses
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y android-sdk
-        echo "y" | sudo sdkmanager --licenses
-        sudo sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-      env:
-        ANDROID_HOME: /usr/lib/android-sdk
+    # INI DIA YANG BIKIN STABIL, PAKAI ACTION RESMI
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v3
 
     - name: Install dependencies
       run: npm install
