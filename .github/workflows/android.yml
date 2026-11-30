@@ -22,17 +22,18 @@ jobs:
       uses: actions/setup-java@v4
       with:
         distribution: 'zulu'
-        java-version: '17' # Capacitor sangat stabil pakai Java 17
+        java-version: '17'
 
-    # Setup Android SDK dengan versi platform & build-tools yang jelas
-    - name: Setup Android SDK
+    # Setup Android SDK dengan path dan environment variables yang jelas
+    - name: Set up Android SDK
       uses: android-actions/setup-android@v3
+      with:
+        api-level: 34
+        build-tools: 34.0.0
+        cmdline-tools-version: latest
 
     - name: Install dependencies
       run: npm install
-
-    - name: Build Web App
-      run: npm run build --if-present
 
     - name: Capacitor Sync
       run: npx cap sync android
