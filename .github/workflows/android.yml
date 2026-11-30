@@ -46,23 +46,17 @@ jobs:
 
       - name: Verify Environment
         run: |
-          echo "Node.js:"
           node --version
-          echo "NPM:"
           npm --version
-          echo "Java:"
           java -version
-          echo "Android SDK:"
           sdkmanager --version
-          echo "ANDROID_HOME:"
-          echo "$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME"
 
       - name: Check Project
         run: |
           test -f package.json
           test -f capacitor.config.ts
           test -f www/index.html
-          echo "All project files found"
 
       - name: Install Dependencies
         run: npm install
@@ -98,6 +92,4 @@ jobs:
           retention-days: 7
 
       - name: Post Setup Node.js 20
-        run: |
-          echo "Node.js setup verification completed"
-          node --version
+        run: node --version
