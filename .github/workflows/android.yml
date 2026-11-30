@@ -12,105 +12,59 @@ permissions:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-     
-     - name: Setup Node.js
-       uses: actions/setup-node@v4
-     with:
-    node-version: 22
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-      - name: Setup Java
+      - name: Setup Java JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: '21'
 
-      - name: Install dependencies
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK Packages
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Check Website Files
+        run: |
+          test -f www/index.html
+          echo "Raffmusik website ditemukan"
+
+      - name: Install Dependencies
         run: npm install
 
-      - name: Create Android project
+      - name: Verify Capacitor
+        run: npx cap --version
+
+      - name: Create Android Project
         run: npx cap add android
 
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Configure background audio
-        run: |
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-
-          ns = "http://schemas.android.com/apk/res/android"
-          ET.register_namespace("android", ns)
-
-          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
-          tree = ET.parse(manifest_path)
-          root = tree.getroot()
-
-          permissions = [
-              "android.permission.FOREGROUND_SERVICE",
-              "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-              "android.permission.WAKE_LOCK"
-          ]
-
-          for permission in permissions:
-              if not any(
-                  item.get("{" + ns + "}name") == permission
-                  for item in root.findall("uses-permission")
-              ):
-                  ET.SubElement(root, "uses-permission", {
-                      "{" + ns + "}name": permission
-                  })
-
-          app = root.find("application")
-          service_name = "us.mediagrid.capacitorjs.plugins.nativeaudio.AudioPlayerService"
-
-          exists = any(
-              item.get("{" + ns + "}name") == service_name
-              for item in app.findall("service")
-          )
-
-          if not exists:
-              service = ET.SubElement(app, "service", {
-                  "{" + ns + "}name": service_name,
-                  "{" + ns + "}description": "@string/audio_player_service_description",
-                  "{" + ns + "}foregroundServiceType": "mediaPlayback",
-                  "{" + ns + "}exported": "true"
-              })
-              intent = ET.SubElement(service, "intent-filter")
-              ET.SubElement(intent, "action", {
-                  "{" + ns + "}name": "androidx.media3.session.MediaSessionService"
-              })
-
-          tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
-
-          strings_path = Path("android/app/src/main/res/values/strings.xml")
-          strings_tree = ET.parse(strings_path)
-          strings_root = strings_tree.getroot()
-
-          if strings_root.find("audio_player_service_description") is None:
-              item = ET.SubElement(strings_root, "string", {
-                  "name": "audio_player_service_description"
-              })
-              item.text = "Allows for audio to play in the background."
-
-          strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
-          PY
-
-      - name: Build APK
+      - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Upload Raffmusik APK
         uses: actions/upload-artifact@v4
         with:
           name: Raffmusik-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
+          if-no-files-found: error
+          retention-days: 7
