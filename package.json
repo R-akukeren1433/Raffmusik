@@ -1,11 +1,10 @@
-
 {
   "name": "raffmusik",
   "version": "1.0.0",
   "private": true,
   "description": "Raffmusik Android Music Player",
   "scripts": {
-    "build": "npx cap sync android"
+    "build": "echo 'No build step required for vanilla web app'"
   },
   "dependencies": {
     "@capacitor/core": "^7.0.0",
