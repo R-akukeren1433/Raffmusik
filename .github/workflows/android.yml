@@ -24,13 +24,9 @@ jobs:
         distribution: 'zulu'
         java-version: '17'
 
-    # Setup Android SDK dengan path dan environment variables yang jelas
-    - name: Set up Android SDK
+    # Setup Android SDK dengan parameter spesifik agar tidak gagal
+    - name: Setup Android SDK
       uses: android-actions/setup-android@v3
-      with:
-        api-level: 34
-        build-tools: 34.0.0
-        cmdline-tools-version: latest
 
     - name: Install dependencies
       run: npm install
